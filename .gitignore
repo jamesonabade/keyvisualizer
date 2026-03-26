@@ -1,0 +1,14 @@
+# Pastas de compilação do PyInstaller
+build/
+dist/
+
+# Arquivo de especificação do PyInstaller
+KeyVisualizer.spec
+
+# Arquivos gerados pelo usuário/app
+key_log.txt
+settings.ini
+
+# (Opcional) Ignorar cache nativo do Python
+__pycache__/
+*.pyc
