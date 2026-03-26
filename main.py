@@ -9,6 +9,7 @@ import datetime
 import os
 import sys
 import winreg
+import time
 
 
 
@@ -74,7 +75,7 @@ class KeyVisualizer:
         self.config = configparser.ConfigParser()
         self.load_config()
         
-        self.pressed_keys = set()
+        self.pressed_keys = {} # Agora é um dicionário para guardar o tempo
         self.current_log_text = ""
         self.log_file = "key_log.txt"
         
@@ -297,7 +298,8 @@ class KeyVisualizer:
             return
         
         mod_order = {'CTRL': 1, 'WIN': 2, 'ALT': 3, 'SHIFT': 4}
-        ordered_keys = sorted(list(self.pressed_keys), key=lambda x: (mod_order.get(x, 99), x))
+        # usar .keys() pois pressed_keys agora é um dicionário
+        ordered_keys = sorted(list(self.pressed_keys.keys()), key=lambda x: (mod_order.get(x, 99), x))
         text = " + ".join(ordered_keys)
         
         if hasattr(self, 'icon'):
@@ -330,24 +332,37 @@ class KeyVisualizer:
             self.hide_display()
 
     def hide_display(self):
-        self.root.withdraw()
+        # Só esconde a tela se nenhuma tecla estiver sendo segurada
+        if not self.pressed_keys:
+            self.root.withdraw()
 
     def on_press(self, key):
         key_name = self.get_key_name(key)
         if key_name not in self.pressed_keys:
-            self.pressed_keys.add(key_name)
+            # Salva o tempo exato em que a tecla foi pressionada
+            self.pressed_keys[key_name] = time.time()
             self.update_display()
 
     def on_release(self, key):
         key_name = self.get_key_name(key)
         if key_name in self.pressed_keys:
-            self.pressed_keys.remove(key_name)
-            # A chamada do update_display foi intencionalmente removida aqui para evitar o efeito "decay"
+            # Calcula quanto tempo ficou pressionada e remove do dicionário
+            press_time = self.pressed_keys.pop(key_name)
+            held_duration = time.time() - press_time
+            
+            # Registra no log a duração
+            self.log_keystroke(f"[DURAÇÃO] Tecla {key_name} solta após {held_duration:.2f}s")
             
         if not self.pressed_keys:
             self.current_log_text = ""
             if hasattr(self, 'icon'):
                 self.icon.title = "Aguardando teclas..."
+            
+            # Inicia o timer para esconder a UI apenas DEPOIS que todas as teclas foram soltas
+            if hasattr(self, '_timer'):
+                self.root.after_cancel(self._timer)
+            duration = int(self.config.get('Visual', 'display_duration', fallback=4000))
+            self._timer = self.root.after(duration, self.hide_display)
 
     def quit_app(self, icon, item):
         self.listener.stop()

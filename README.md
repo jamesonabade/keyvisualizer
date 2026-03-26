@@ -36,7 +36,7 @@ Abra o terminal na pasta do projeto.
 Execute o comando do PyInstaller:
 
 ```Bash
-pyinstaller --noconsole --onefile --name KeyVisualizer main.py
+pyinstaller --noconsole --onefile --icon=icon.ico --add-data "icon.ico;." --name KeyVisualizer main.py
 ```
 O arquivo final KeyVisualizer.exe será gerado dentro da pasta dist/.
 
@@ -46,3 +46,13 @@ Mova o KeyVisualizer.exe para a pasta raiz onde deseja mantê-lo (o arquivo sett
 O KeyVisualizer é Plug and Play. Na primeira execução, ele cria automaticamente um arquivo settings.ini com as configurações padrão.
 
 Todas as configurações podem ser alteradas em tempo real clicando com o botão direito no ícone "K" azul na bandeja do sistema (perto do relógio do Windows) e navegando pelo menu Aparência ou Posição da Tela.
+
+## 📝 Rotação e Armazenamento de Logs
+
+O KeyVisualizer mantém um registro das teclas pressionadas em um arquivo local chamado `key_log.txt`. Para garantir que o arquivo não cresça indefinidamente e consuma espaço desnecessário, o sistema de logs funciona com uma **janela de tempo contínua de 5 minutos**.
+
+**Como funciona:**
+- A cada nova tecla pressionada ou solta, o sistema lê o arquivo de log atual.
+- Registros que possuem uma data e hora (timestamp) mais antigos que 5 minutos em relação ao momento atual são automaticamente descartados.
+- A nova ação é adicionada e o arquivo é salvo novamente.
+- Isso garante que o `key_log.txt` contenha estritamente o histórico dos últimos 5 minutos de uso, mantendo o arquivo sempre leve.
